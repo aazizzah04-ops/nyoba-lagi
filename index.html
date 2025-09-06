@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pemilihan Ketua Angkatan</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-[#001f3f] text-[#FFD700] text-center min-h-screen flex flex-col justify-center items-center font-bold">
+
+  <!-- Halaman Profil -->
+  <div id="profil" class="w-full px-4">
+    <img src="logo.png" alt="Logo Himpunan" class="mx-auto mb-4 w-32">
+    <h1 class="text-3xl mb-2">Himpunan Mahasiswa Ilmu Administrasi Negara</h1>
+    <h2 class="text-xl mb-2">Divisi PSDM (Pengembangan Sumber Daya Mahasiswa)</h2>
+    <p class="text-lg mb-6">Selamat datang di Web Pemilihan Ketua Angkatan</p>
+    <button onclick="showPage('login')" class="bg-[#FFD700] text-[#001f3f] px-6 py-3 rounded-2xl text-xl">Lanjut ke Login</button>
+  </div>
+
+  <!-- Halaman Login -->
+  <div id="login" class="hidden w-full px-4">
+    <h2 class="text-2xl mb-4">Login Pemilih</h2>
+    <form id="loginForm" class="space-y-4">
+      <input type="text" name="npm" placeholder="Masukkan NPM" required class="w-full p-3 rounded-xl text-[#001f3f]">
+      <input type="text" name="kode" placeholder="Masukkan Kode Unik" required class="w-full p-3 rounded-xl text-[#001f3f]">
+      <button type="submit" class="bg-[#FFD700] text-[#001f3f] px-6 py-3 rounded-2xl text-xl">Login</button>
+    </form>
+    <p id="loginError" class="text-red-500 mt-4 hidden"></p>
+  </div>
+
+  <!-- Halaman Kandidat -->
+  <div id="kandidat" class="hidden w-full px-4">
+    <h2 class="text-2xl mb-6">Pilih Kandidat</h2>
+    <div class="grid gap-6">
+      <div class="bg-[#FFD700] text-[#001f3f] p-4 rounded-2xl">
+        <img src="kandidat1.jpg" alt="Kandidat 1" class="mx-auto w-32 mb-2 rounded-full">
+        <h3 class="text-xl">ASEP</h3>
+        <p><b>Visi:</b> Meningkatkan solidaritas</p>
+        <p><b>Misi:</b> Memajukan himpunan</p>
+        <button onclick="pilih('Kandidat A')" class="bg-[#001f3f] text-[#FFD700] px-4 py-2 mt-3 rounded-xl">Pilih</button>
+      </div>
+      <div class="bg-[#FFD700] text-[#001f3f] p-4 rounded-2xl">
+        <img src="kandidat2.jpg" alt="Kandidat 2" class="mx-auto w-32 mb-2 rounded-full">
+        <h3 class="text-xl">AZIZAH</h3>
+        <p><b>Visi:</b> Transparansi organisasi</p>
+        <p><b>Misi:</b> Meningkatkan partisipasi</p>
+        <button onclick="pilih('Kandidat B')" class="bg-[#001f3f] text-[#FFD700] px-4 py-2 mt-3 rounded-xl">Pilih</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Halaman Terima Kasih -->
+  <div id="thanks" class="hidden w-full px-4">
+    <h2 class="text-3xl mb-4">Terima Kasih!</h2>
+    <p class="text-xl">Suara Anda telah direkam.</p>
+  </div>
+
+  <!-- Halaman Sudah Vote -->
+  <div id="sudahVote" class="hidden w-full px-4">
+    <h2 class="text-3xl mb-4">Anda Sudah Memilih</h2>
+    <p class="text-xl">NPM atau kode unik ini sudah digunakan untuk voting.</p>
+  </div>
+
+  <script>
+    const scriptURL = "https://script.google.com/macros/s/AKfycbwFv8uIFs0oXby_xUxLFmOv0EqDmr3AiVZ_iDTTNg4DtvHDHp79t3v65hO4KP6xH8M1/exec";
+    let userData = {};
+    let sudahVote = localStorage.getItem("sudahVote") === "true"; 
+
+    // Cek saat load halaman, kalau sudah vote jangan tampilkan profil/login
+    window.onload = () => {
+      if (sudahVote) {
+        showPage("sudahVote");
+      }
+    };
+
+    function showPage(page) {
+      if (sudahVote && page !== "thanks" && page !== "sudahVote") {
+        return;
+      }
+      document.querySelectorAll("div[id]").forEach(el => el.classList.add("hidden"));
+      document.getElementById(page).classList.remove("hidden");
+      history.pushState(null, "", window.location.href);
+    }
+
+    window.addEventListener("popstate", function () {
+      if (sudahVote) {
+        showPage("sudahVote");
+      }
+    });
+
+    // Login Form
+    document.getElementById("loginForm").addEventListener("submit", e => {
+      e.preventDefault();
+      const npm = e.target.npm.value.trim();
+      const kode = e.target.kode.value.trim();
+
+      if (npm && kode) {
+        userData = { npm, kode };
+        showPage("kandidat");
+      } else {
+        document.getElementById("loginError").innerText = "NPM dan Kode harus diisi!";
+        document.getElementById("loginError").classList.remove("hidden");
+      }
+    });
+
+    // Pilih Kandidat
+    function pilih(pilihan) {
+      userData.pilihan = pilihan;
+
+      fetch(scriptURL, {
+        method: 'POST',
+        body: JSON.stringify(userData)
+      })
+      .then(res => res.text())
+      .then(txt => {
+        if (txt.includes("Sukses")) {
+          sudahVote = true;
+          localStorage.setItem("sudahVote", "true");
+          showPage("thanks");
+        } else if (txt.includes("NPM") || txt.includes("Kode")) {
+          sudahVote = true;
+          localStorage.setItem("sudahVote", "true");
+          showPage("sudahVote");
+        } else {
+          alert("Terjadi kesalahan. Coba lagi.");
+          showPage("profil");
+        }
+      })
+      .catch(err => {
+        console.error("Error:", err);
+        alert("Terjadi kesalahan jaringan. Coba lagi.");
+      });
+    }
+  </script>
+</body>
+</html>
